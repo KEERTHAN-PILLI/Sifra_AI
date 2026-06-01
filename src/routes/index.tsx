@@ -90,10 +90,11 @@ function SifraPage() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: scrollRef, offset: ["start start", "end end"] });
 
-  const coreScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.3, 1.2, 0.8]);
-  const coreOpacity = useTransform(scrollYProgress, [0, 0.15, 0.85, 1], [0, 1, 1, 0]);
-  const captionOpacity = useTransform(scrollYProgress, [0, 0.2, 0.4, 0.6, 0.8, 1], [0, 1, 0, 1, 0, 1]);
-  const captionY = useTransform(scrollYProgress, [0, 1], [40, -40]);
+  const coreScale = useTransform(scrollYProgress, [0, 0.16, 0.52, 0.82, 1], [0.62, 0.96, 1.08, 0.92, 0.72]);
+  const coreOpacity = useTransform(scrollYProgress, [0, 0.08, 0.9, 1], [0, 1, 1, 0]);
+  const coreY = useTransform(scrollYProgress, [0, 0.5, 1], [54, 0, -72]);
+  const coreRotate = useTransform(scrollYProgress, [0, 1], [-10, 10]);
+  const chamberOpacity = useTransform(scrollYProgress, [0, 0.12, 0.86, 1], [0, 1, 1, 0]);
 
   const captions = [
     "Initialising neural core",
@@ -101,8 +102,6 @@ function SifraPage() {
     "Awakening intelligence",
     "Meet SIFRA",
   ];
-  const captionIndex = useTransform(scrollYProgress, [0, 0.33, 0.66, 1], [0, 1, 2, 3]);
-
   return (
     <div className="relative min-h-screen bg-background text-foreground">
       <CursorGlow />
@@ -176,17 +175,34 @@ function SifraPage() {
       </section>
 
       {/* CINEMATIC SCROLL SEQUENCE */}
-      <section ref={scrollRef} className="relative h-[300vh]">
+      <section ref={scrollRef} className="relative h-[240vh]">
         <div className="sticky top-0 flex h-screen items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 bg-aurora opacity-50" />
-          <div className="absolute inset-0 grid-bg opacity-60" />
+          <motion.div style={{ opacity: chamberOpacity }} className="absolute inset-0 bg-aurora opacity-50" />
+          <div className="absolute inset-0 grid-bg opacity-40" />
+          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-background to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-background to-transparent" />
           <NeuralBackground density={120} />
-          <motion.div style={{ scale: coreScale, opacity: coreOpacity }} className="relative">
-            <AICore size={360} />
+
+          <motion.div
+            style={{ scale: coreScale, opacity: coreOpacity, y: coreY, rotate: coreRotate }}
+            className="relative flex h-[min(64vw,520px)] w-[min(64vw,520px)] items-center justify-center"
+          >
+            <div className="absolute inset-0 rounded-full border border-[color:var(--cyan)]/10 bg-black/20 backdrop-blur-[2px]" />
+            <div className="absolute inset-[12%] rounded-full border border-[color:var(--electric)]/15" />
+            <div className="absolute inset-[24%] rounded-full border border-[color:var(--violet)]/20" />
+            <AICore size={300} />
           </motion.div>
-          <motion.div style={{ opacity: captionOpacity, y: captionY }} className="absolute bottom-24 left-0 right-0 text-center">
-            <Caption index={captionIndex} captions={captions} />
-          </motion.div>
+
+          <div className="pointer-events-none absolute left-1/2 top-24 w-[min(90vw,760px)] -translate-x-1/2">
+            <div className="mx-auto flex w-fit items-center gap-2 rounded-full border border-white/10 bg-black/35 px-4 py-2 text-[10px] uppercase tracking-[0.28em] text-muted-foreground backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-[color:var(--cyan)] shadow-[0_0_10px_var(--cyan)]" />
+              Neural activation sequence
+            </div>
+          </div>
+
+          <div className="pointer-events-none absolute bottom-20 left-1/2 w-[min(92vw,820px)] -translate-x-1/2">
+            <CinematicCaption progress={scrollYProgress} captions={captions} />
+          </div>
         </div>
       </section>
 
@@ -691,22 +707,71 @@ function Section({ eyebrow, title, children }: { eyebrow: string; title: React.R
   );
 }
 
-function Caption({ index, captions }: { index: import("framer-motion").MotionValue<number>; captions: string[] }) {
+function CinematicCaption({ progress, captions }: { progress: import("framer-motion").MotionValue<number>; captions: string[] }) {
   return (
-    <div className="relative h-12">
+    <div className="relative h-28 overflow-hidden rounded-[1.5rem] border border-white/10 bg-black/30 px-6 py-5 text-center backdrop-blur-xl">
+      <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[color:var(--cyan)]/70 to-transparent" />
       {captions.map((c, i) => (
-        <CaptionLine key={c} index={index} i={i} text={c} />
+        <CinematicCaptionLine key={c} progress={progress} i={i} total={captions.length} text={c} />
       ))}
+      <div className="absolute bottom-4 left-6 right-6 grid grid-cols-4 gap-2">
+        {captions.map((c, i) => (
+          <CaptionProgress key={c} progress={progress} i={i} total={captions.length} />
+        ))}
+      </div>
     </div>
   );
 }
 
-function CaptionLine({ index, i, text }: { index: import("framer-motion").MotionValue<number>; i: number; text: string }) {
-  const opacity = useTransform(index, (v) => Math.max(0, 1 - Math.abs(v - i) * 1.6));
+function CinematicCaptionLine({
+  progress,
+  i,
+  total,
+  text,
+}: {
+  progress: import("framer-motion").MotionValue<number>;
+  i: number;
+  total: number;
+  text: string;
+}) {
+  const segment = 1 / total;
+  const start = Math.max(0, i * segment - 0.015);
+  const enter = i * segment + segment * 0.18;
+  const hold = i * segment + segment * 0.74;
+  const end = Math.min(1, (i + 1) * segment + 0.015);
+  const opacity = useTransform(progress, [start, enter, hold, end], [0, 1, 1, 0]);
+  const y = useTransform(progress, [start, enter, hold, end], [22, 0, 0, -22]);
+  const blur = useTransform(progress, [start, enter, hold, end], ["8px", "0px", "0px", "8px"]);
+
   return (
-    <motion.div style={{ opacity }} className="absolute inset-0 text-center text-2xl font-medium tracking-wide md:text-3xl">
-      <span className="text-gradient">{text}</span>
+    <motion.div style={{ opacity, y, filter: blur }} className="absolute inset-x-4 top-5 text-center">
+      <span className="text-gradient text-2xl font-semibold tracking-normal md:text-4xl">{text}</span>
     </motion.div>
+  );
+}
+
+function CaptionProgress({
+  progress,
+  i,
+  total,
+}: {
+  progress: import("framer-motion").MotionValue<number>;
+  i: number;
+  total: number;
+}) {
+  const segment = 1 / total;
+  const start = i * segment;
+  const end = (i + 1) * segment;
+  const scaleX = useTransform(progress, [start, end], [0, 1]);
+  const opacity = useTransform(progress, [Math.max(0, start - 0.04), start, end, Math.min(1, end + 0.04)], [0.25, 1, 1, 0.25]);
+
+  return (
+    <div className="h-1 overflow-hidden rounded-full bg-white/10">
+      <motion.div
+        style={{ scaleX, opacity, transformOrigin: "left" }}
+        className="h-full rounded-full bg-gradient-to-r from-[color:var(--cyan)] to-[color:var(--violet)]"
+      />
+    </div>
   );
 }
 
